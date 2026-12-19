@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Практикум · Подбор заданий</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f8;color:#142d44;font:16px/1.45 "Segoe UI",sans-serif}main,nav{max-width:1180px;margin:auto;padding:0 30px}
+header{background:#122d48;color:white}nav,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav{height:64px}nav b{font-size:21px}nav a{color:white}a{color:#006669;font-weight:600;text-underline-offset:3px}
+h1{font-size:30px;margin:26px 0 15px;letter-spacing:-.7px}h2{font-size:21px;margin:0 0 12px}p{margin:10px 0}
+section,.note{background:white;border:1px solid #d5e0e9;border-radius:14px;padding:20px 24px;margin:16px 0;overflow:auto}
+small,.dim{font-size:14px;color:#49607a}.note{background:#dff3ef;color:#075b56;padding:12px 20px}
+button,input,select,.btn{font:inherit;border:1px solid #acbfcb;background:white;border-radius:8px;color:inherit;padding:9px 13px}
+button,.btn{font-weight:600;cursor:pointer;background:#006966;color:white;border:0;text-decoration:none;display:inline-block}
+.alt{background:#e8eff6;color:#184467}button:hover,.btn:hover{filter:brightness(.91)}:focus-visible{outline:3px solid #d47415}
+table{width:100%;border-collapse:collapse;text-align:left}td,th{padding:12px 10px;border-bottom:1px solid #e0e8ed}
+th{font-size:14px;color:#49607a;font-weight:600}tr:last-child td{border:0}.big{font-size:22px;font-weight:600}
+.tag{display:inline-block;border-radius:6px;padding:5px 10px;background:#eef3f8;font-weight:600}.good{color:#04554c;background:#d7f0e9}.bad{color:#813623;background:#fce0d4}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.grid section{margin:0 0 16px}
+.math{font:600 36px Cambria,serif;padding:14px 0 18px}.fields{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.grow{flex:1}
+details{margin-top:14px}summary{cursor:pointer;color:#285476;font-weight:600}footer{margin:24px 0 40px;color:#49607a;font-size:14px}
+@media(max-width:850px){.grid{display:block}main,nav{padding:0 12px}nav{height:auto;padding:14px}section{padding:14px}h1{font-size:24px}}
+</style>
+{% macro hidden(tid=0) %}<input type="hidden" name="mark" value="{{mark}}"><input type="hidden" name="tid" value="{{tid}}">{% endmacro %}
+<header><nav><b>Практикум &nbsp; / &nbsp; Математика</b><span>Учебный стенд · Вымышленные профили</span><a href="/">Кабинет репетитора</a></nav></header>
+<main>
+{% for msg in get_flashed_messages() %}<div class="note" role="status">{{msg}}</div>{% endfor %}
+{% if s %}
+<h1>{{s.topic}} · Профиль {{s.name}}</h1>
+<section><div class="line"><b>Задача {{t.n}} из 3</b><span class="dim">Версия банка {{s.rev}} &nbsp; / &nbsp; Трудность {{t.b|num(1)}}</span></div>
+<p>{{"Решите уравнение и введите только значение x." if s.topic=="Уравнения" else "Запишите равносильное выражение в указанном формате."}}</p>
+<div class="math">{{t.prompt}}</div>
+{% if latest and latest[-1].result==none %}<p>Ответ сохранён и передан репетитору. Продолжение после разбора.</p>{% else %}
+<form method="post">{{hidden(t.id)}}<input type="hidden" name="token" value="{{token}}">
+<label for="answer">{{"Введите число цифрами, например 0,5 или 1/2." if s.topic=="Уравнения" else "Ставьте знак * при умножении, например 3*x. Степень от 1 до 4 записывайте через ^."}}</label>
+<p class="fields"><input id="answer" class="grow" name="raw" maxlength="80" required value="{{raw}}" autocomplete="off">
+<button name="action" value="ответ">Проверить</button><button name="action" class="alt" value="спор">Передать на разбор</button></p></form>
+{% if t.hint %}<p>{{"Соберите слагаемые с x слева, известные числа справа. Разделите обе части на коэффициент при x." if s.topic=="Уравнения" else "Распределите множитель по скобкам. Затем сложите коэффициенты при одинаковых степенях."}}</p>
+{% else %}<form method="post">{{hidden(t.id)}}<button class="alt" name="action" value="подсказка">Подсказка</button> <small>До первого ответа она переводит задачу в тренировочный режим.</small></form>{% endif %}
+{% if latest %}<hr><p>{% if latest[0].counted %}Для следующей задачи учтён первый ответ. Исправления видны в истории.{% else %}Задача с подсказкой. Уровень сохранён.{% endif %}</p>
+{% if t.n<3 %}<form method="post">{{hidden(t.id)}}<button name="action" value="дальше">Следующая задача</button></form>{% else %}<b>Все 3 задачи пройдены.</b> <a href="/">К сводке</a>{% endif %}{% endif %}{% endif %}
+<p class="dim">Подбор по уровню {{t.theta|num(4)}} до выдачи. Из доступных форм выбрана ближайшая к цели 70 %. Расчётная вероятность {{(100*t.p)|num(1)}} %.</p>
+</section>
+<section><h2>История ответов</h2><table><tr><th>Задача</th><th>Условие</th><th>Ответ</th><th>Результат</th><th>Основание</th><th>Учтено</th></tr>
+{% for a in history if a.id %}<tr><td>{{a.n}}</td><td>{{a.prompt}}</td><td>{{a.raw}}</td><td>{{"На разборе" if a.result==none else ("Верно" if a.result else "Ошибка")}}</td><td>{{a.reason or "Ожидается"}}</td><td>{{"Да" if a.counted else "Нет"}}</td></tr>{% endfor %}</table></section>
+{% else %}
+<div class="line"><h1>Индивидуальные задания</h1>{% if items %}<a href="/journal">Скачать журнал</a>{% endif %}</div>
+{% if not items %}<section><h2>Как ответ меняет следующее задание</h2>
+<p>Сравните 2 серии с одинаковым начальным уровнем. В первой будут 2 верных ответа, во второй 2 ошибки. Обе серии пройдут через обычную проверку.</p>
+<form method="post">{{hidden()}}<button name="action" value="сравнить">Сравнить 2 траектории</button></form></section>{% endif %}
+{% if items %}
+<section><h2>Что выдано и почему</h2>
+<table><tr><th>Профиль и тема</th><th>Ошибки</th><th>Уровень<br>при выдаче</th><th>Трудность</th><th>Текущая задача</th><th>Вероятность</th><th></th></tr>
+{% for r in items %}<tr><td><b>{{r.s.name}} · {{r.s.topic}}</b><br><small>№ {{r.t.n}} из 3 · Банк {{r.s.rev}}</small></td>
+<td><span class="tag {{'bad' if r.n and r.wrong/r.n>=0.5 else 'good' if r.n and not r.wrong else ''}}">{{r.wrong}} из {{r.n}}</span></td>
+<td class="big">{{r.t.theta|num(4)}}</td><td class="big">{{r.t.b|num(1)}}</td><td class="big">{{r.t.prompt}}</td><td>{{(100*r.t.p)|num(1)}} %</td><td><a href="/?s={{r.s.id}}">Открыть</a></td></tr>{% endfor %}</table>
+<p class="dim">В карте ошибок учтён первый самостоятельный ответ на каждую задачу. Из 3 уровней трудности выбран тот, при котором вероятность успеха ближе всего к 70 %.</p></section>
+{% for r in items if r.pending %}<section><h2>Запрос на разбор · {{r.s.name}}</h2>
+<p>{{r.t.prompt}} &nbsp; / &nbsp; Ответ «{{r.pending.raw}}» &nbsp; / &nbsp; Эталон «{{r.t.answer}}»</p>
+<form method="post" class="fields">{{hidden(r.t.id)}}<input class="grow" name="reason" placeholder="Основание решения" aria-label="Основание решения" required maxlength="150"><button name="action" value="верно">Зачесть</button><button class="alt" name="action" value="ошибка">Ошибка</button></form></section>{% endfor %}
+<section><h2>Время до первого самостоятельного ответа</h2>{% for r in items %}<p>{{r.s.name}} · {{r.s.topic}} &nbsp; {% for v in r.times %}{{v|num(2)}} с {{' → ' if not loop.last else ''}}{% else %}Пока нет данных{% endfor %}{% if r.n %} &nbsp; · &nbsp; Медиана {{r.dt|num(2)}} с{% endif %}</p>{% endfor %}
+<small>От выдачи до приёма ответа, включая паузы. У автоматического примера время техническое. Прогноз экзамена пока недоступен.</small></section>
+{% endif %}
+<div class="grid"><section><h2>1. Банк шаблонов</h2>
+<form method="post" enctype="multipart/form-data">{{hidden()}}<input type="file" name="csv" accept=".csv" aria-label="Банк шаблонов"><p><button name="action" value="банк">Загрузить банк</button></p></form>
+<small>Если файл не выбран, используется «Банк.csv» из комплекта.</small>
+{% if bank %}<details><summary>Версия {{bank[0].rev}} · 6 шаблонов</summary>{% for b in bank %}<p>{{b.topic}} · {{b.form}} · {{b.b|num(1)}} · {{b.a}}</p>{% endfor %}</details>{% endif %}</section>
+<section><h2>2. Серия из 3 задач</h2>
+{% if bank %}<form method="post">{{hidden()}}<div class="fields"><select name="name" aria-label="Профиль">{% for p in people %}<option value="{{p}}">Профиль {{p}}</option>{% endfor %}</select>
+<select name="topic" aria-label="Тема">{% for t in topics %}<option>{{t}}</option>{% endfor %}</select></div><p><button name="action" value="выдать">Назначить и открыть</button></p></form>
+{% else %}<p>После загрузки банка выберите профиль ученика и тему занятия.</p>{% endif %}
+<small>Для каждого профиля доступна 1 серия по каждой теме за сеанс.</small></section></div>{% endif %}
+<footer>Локальный режим · Данные доступны всем участникам сеанса и удаляются при штатном завершении процесса. Не вводите персональные данные.</footer>
+</main></html>
+
